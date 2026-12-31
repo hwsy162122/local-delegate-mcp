@@ -1,0 +1,222 @@
+/**
+ * MCP Server definition for local-delegate-mcp.
+ * Exposes 5 token-saving delegation tools to cloud coding agents.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { extractCodeContent, stripThinkBlocks } from "./extract.js";
+
+export function createDelegateServer(client, version = "0.1.0") {
+  const server = new McpServer({
+    name: "local-delegate-mcp",
+    version,
+  });
+
+  // 1. local_draft_file: Generate code/tests/docs locally and write straight to disk
+  server.registerTool(
+    "local_draft_file",
+    {
+      title: "Draft File with Local LLM",
+      description:
+        "Offload token-heavy file drafting (unit tests, boilerplate, docs, translations, migrations) to the local LLM and write the result directly to disk. Returns only a concise confirmation so cloud agents spend zero output tokens on the file body.",
+      inputSchema: {
+        prompt: z.string().describe("Clear instructions for what to generate."),
+        outputPath: z.string().describe("Destination file path to write the generated content."),
+        contextFiles: z
+          .array(z.string())
+          .optional()
+          .describe("Optional local file paths to feed directly into the local LLM's context."),
+        extractCode: z
+          .boolean()
+          .optional()
+          .default(true)
+          .describe("Strip <think> blocks and outer Markdown code fences before writing (default: true)."),
+        effort: z
+          .enum(["none", "low", "medium", "high", "xhigh", "default"])
+          .optional()
+          .describe("Reasoning effort override for reasoning models."),
+        maxTokens: z.number().int().positive().optional().describe("Max output tokens override."),
+      },
+    },
+    async ({ prompt, outputPath, contextFiles = [], extractCode = true, effort, maxTokens }) => {
+      const res = await client.chat({
+        prompt,
+        system: extractCode
+          ? "Output only the complete file contents with no extra explanation."
+          : "Write clear, complete output ready to save directly to a file.",
+        files: contextFiles,
+        effort,
+        maxTokens,
+      });
+
+      const finalContent = extractCode ? extractCodeContent(res.content) : stripThinkBlocks(res.content);
+      const absOut = path.resolve(outputPath);
+      fs.mkdirSync(path.dirname(absOut), { recursive: true });
+      fs.writeFileSync(absOut, finalContent, "utf8");
+
+      const lines = finalContent.split(/\r?\n/).length;
+      const bytes = Buffer.byteLength(finalContent, "utf8");
+      const warn = res.truncated ? " [WARNING: output hit max_tokens and may be truncated!]" : "";
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: `Wrote ${absOut} (${lines} lines, ${bytes} bytes) in ${(res.elapsedMs / 1000).toFixed(1)}s using local LLM (${res.usage.promptTokens} in / ${res.usage.completionTokens} out tokens).${warn}`,
+          },
+        ],
+      };
+    },
+  );
+
+  // 2. local_summarize_files: Triage huge logs or source files locally
+  server.registerTool(
+    "local_summarize_files",
+    {
+      title: "Summarize Large Files Locally",
+      description:
+        "Feed one or more large files (logs, transcripts, big source files, specs) directly from disk into the local LLM's large context window and return only a compact summary to the cloud agent, saving 90%+ cloud input tokens.",
+      inputSchema: {
+        files: z.array(z.string()).min(1).describe("File paths to read directly into the local LLM."),
+        question: z
+          .string()
+          .optional()
+          .default("Summarize the key structure, issues, errors, and actionable details concisely.")
+          .describe("Specific question or extraction instructions."),
+        effort: z.enum(["none", "low", "medium", "high", "xhigh", "default"]).optional(),
+        maxTokens: z.number().int().positive().optional(),
+      },
+    },
+    async ({ files, question, effort, maxTokens }) => {
+      const res = await client.chat({
+        prompt: question,
+        system: "You are a senior engineer triaging large files. Be accurate, structured, and concise.",
+        files,
+        effort,
+        maxTokens: maxTokens || 4096,
+      });
+      const summary = stripThinkBlocks(res.content);
+      return {
+        content: [
+          {
+            type: "text",
+            text: `${summary}\n\n---\n_Local triage: ${files.length} file(s), ${res.usage.promptTokens} in / ${res.usage.completionTokens} out tokens in ${(res.elapsedMs / 1000).toFixed(1)}s._`,
+          },
+        ],
+      };
+    },
+  );
+
+  // 3. local_batch_transform: Batch process multiple files to disk
+  server.registerTool(
+    "local_batch_transform",
+    {
+      title: "Batch Transform Files Locally",
+      description:
+        "Apply a transformation prompt across multiple input files (e.g., generating unit tests, adding JSDoc/types, translating docs) and write each result directly to its target path using the local LLM.",
+      inputSchema: {
+        items: z
+          .array(
+            z.object({
+              inputPath: z.string().describe("Source file path."),
+              outputPath: z.string().describe("Destination file path."),
+              note: z.string().optional().describe("Optional per-file extra instruction."),
+            }),
+          )
+          .min(1),
+        instruction: z.string().describe("Shared transformation prompt applied to every item."),
+        extractCode: z.boolean().optional().default(true),
+        effort: z.enum(["none", "low", "medium", "high", "xhigh", "default"]).optional(),
+        maxTokens: z.number().int().positive().optional(),
+      },
+    },
+    async ({ items, instruction, extractCode = true, effort, maxTokens }) => {
+      const report = [];
+      for (const item of items) {
+        const prompt = item.note ? `${instruction}\n\nExtra note for this file: ${item.note}` : instruction;
+        const res = await client.chat({
+          prompt,
+          system: extractCode
+            ? "Output only the complete transformed file contents with no extra explanation."
+            : "Output the complete transformed document.",
+          files: [item.inputPath],
+          effort,
+          maxTokens,
+        });
+        const text = extractCode ? extractCodeContent(res.content) : stripThinkBlocks(res.content);
+        const absOut = path.resolve(item.outputPath);
+        fs.mkdirSync(path.dirname(absOut), { recursive: true });
+        fs.writeFileSync(absOut, text, "utf8");
+        report.push(
+          `- ${item.outputPath}: ${text.split(/\r?\n/).length} lines (${(res.elapsedMs / 1000).toFixed(1)}s)${res.truncated ? " [TRUNCATED]" : ""}`,
+        );
+      }
+      return {
+        content: [
+          {
+            type: "text",
+            text: `Batch completed (${items.length} files):\n${report.join("\n")}`,
+          },
+        ],
+      };
+    },
+  );
+
+  // 4. local_ask: General query with optional files and vision images
+  server.registerTool(
+    "local_ask",
+    {
+      title: "Ask Local LLM",
+      description:
+        "Send a direct prompt (with optional file attachments or local image paths for vision-enabled local models) to the local LLM.",
+      inputSchema: {
+        prompt: z.string(),
+        files: z.array(z.string()).optional(),
+        images: z.array(z.string()).optional().describe("Optional local image paths for vision models."),
+        effort: z.enum(["none", "low", "medium", "high", "xhigh", "default"]).optional(),
+        maxTokens: z.number().int().positive().optional(),
+      },
+    },
+    async ({ prompt, files = [], images = [], effort, maxTokens }) => {
+      const res = await client.chat({ prompt, files, images, effort, maxTokens });
+      return {
+        content: [{ type: "text", text: stripThinkBlocks(res.content) }],
+      };
+    },
+  );
+
+  // 5. local_status: Health check, token savings ledger, and optional VRAM unload
+  server.registerTool(
+    "local_status",
+    {
+      title: "Local LLM Status & Savings",
+      description:
+        "Check local LLM server health, inspect cumulative tokens offloaded & estimated cloud USD saved this session, and optionally trigger VRAM unload.",
+      inputSchema: {
+        unload: z.boolean().optional().default(false).describe("If true, request the local server to unload the model from VRAM."),
+      },
+    },
+    async ({ unload = false }) => {
+      const health = await client.health();
+      let unloadRes = null;
+      if (unload) {
+        unloadRes = await client.unload();
+      }
+      const summary = {
+        baseUrl: client.config.baseUrl,
+        model: client.config.model,
+        health,
+        unload: unloadRes,
+        sessionStats: client.getStats(),
+      };
+      return {
+        content: [{ type: "text", text: JSON.stringify(summary, null, 2) }],
+      };
+    },
+  );
+
+  return server;
+}

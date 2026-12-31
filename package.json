@@ -1,0 +1,51 @@
+{
+  "name": "local-delegate-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that offloads token-heavy drafting, unit tests, large-file triage, and batch transforms from cloud coding agents (Claude Code, Codex, Cursor, Antigravity) to your local LLM (Basalt, llama.cpp, Ollama, vLLM, LM Studio).",
+  "type": "module",
+  "main": "src/server.js",
+  "bin": {
+    "local-delegate-mcp": "./bin/cli.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/cli.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "local-llm",
+    "claude-code",
+    "codex",
+    "cursor",
+    "basalt",
+    "ollama",
+    "llama-cpp",
+    "vllm",
+    "token-savings",
+    "hybrid-agent"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hwsy162122/local-delegate-mcp.git"
+  },
+  "homepage": "https://github.com/hwsy162122/local-delegate-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/hwsy162122/local-delegate-mcp/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "zod": "^3.25.0"
+  }
+}

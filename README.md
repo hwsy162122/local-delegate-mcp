@@ -1,0 +1,108 @@
+# local-delegate-mcp
+
+[English](./README.md) | [简体中文](./README.zh-CN.md)
+
+**Save 70–95% of your cloud coding-agent tokens** by letting frontier cloud agents (**Claude Code**, **OpenAI Codex CLI**, **Cursor**, **Antigravity**, **Windsurf**) delegate token-heavy grunt work to your **local LLM** (**Basalt**, **llama.cpp**, **Ollama**, **vLLM**, **LM Studio**) via the Model Context Protocol (MCP).
+
+```
+Cloud Frontier Agent (Architecture · Planning · Code Review)
+        │  MCP (tiny prompt + file paths only)
+        ▼
+ local-delegate-mcp
+        │  Direct localhost HTTP (proxy-bypassed, 503 lazy-load retry)
+        ▼
+ Local LLM (512K ctx · 0¢/token · writes directly to disk)
+```
+
+## Why?
+
+Frontier cloud models are unbeatable at architecture, debugging, and review — but burning cloud tokens to:
+- read a 100 KB crash log,
+- generate 15 repetitive unit test files,
+- translate docs or add JSDoc across 20 modules, or
+- write boilerplate scenes/components
+
+is slow and expensive. **`local-delegate-mcp`** keeps large file inputs and large generated file bodies **entirely on your local machine**, returning only concise 1-line confirmations or compact summaries back to the cloud agent.
+
+## Key Features
+
+- **5 Purpose-Built Token-Saving MCP Tools**:
+  - `local_draft_file` — Draft code, tests, or docs locally and write **straight to disk** (zero cloud output tokens spent on file contents).
+  - `local_summarize_files` — Feed huge logs/files directly from disk into your local LLM's context window and return a compact triage summary.
+  - `local_batch_transform` — Batch-process multiple files (tests, translations, refactoring) straight to disk.
+  - `local_ask` — General local query with optional file attachments and **local vision image support**.
+  - `local_status` — Check local server health, inspect cumulative **tokens offloaded & estimated cloud USD saved**, and trigger optional **VRAM unload**.
+- **Built for Real Local Setups**:
+  - **Proxy-proof localhost client**: Uses Node's direct `http`/`https` client so system `HTTP_PROXY` / `HTTPS_PROXY` (Clash, v2ray, corporate VPNs) never break `127.0.0.1`.
+  - **Lazy-load HTTP 503 auto-retry**: Seamlessly waits while on-demand servers (like Basalt with `idle-unload`) load weights into VRAM.
+  - **Reasoning-model friendly**: Automatically strips `<think>...</think>` blocks and outer Markdown code fences before writing files, and warns if output hits `max_tokens`.
+
+## Quick Start
+
+### 1. Start any OpenAI-compatible local LLM server
+
+| Backend | Typical `LOCAL_LLM_BASE_URL` | Example `LOCAL_LLM_MODEL` |
+| --- | --- | --- |
+| **Basalt** | `http://127.0.0.1:28888` | `qwen4` |
+| **llama.cpp (`llama-server`)** | `http://127.0.0.1:8080` | `local-model` |
+| **Ollama** | `http://127.0.0.1:11434` | `qwen2.5-coder:32b` |
+| **LM Studio** | `http://127.0.0.1:1234` | `local-model` |
+| **vLLM** | `http://127.0.0.1:8000` | `Qwen/Qwen2.5-Coder-32B` |
+
+### 2. Add to your MCP client
+
+#### Claude Code / Cursor / Antigravity (`mcpServers` JSON)
+
+```json
+{
+  "mcpServers": {
+    "local-delegate": {
+      "command": "npx",
+      "args": ["-y", "local-delegate-mcp"],
+      "env": {
+        "LOCAL_LLM_BASE_URL": "http://127.0.0.1:28888",
+        "LOCAL_LLM_MODEL": "qwen4",
+        "LOCAL_LLM_EFFORT": "low",
+        "LOCAL_LLM_MAX_TOKENS": "16384"
+      }
+    }
+  }
+}
+```
+
+#### OpenAI Codex CLI (`~/.codex/config.toml`)
+
+```toml
+[mcp_servers.local_delegate]
+command = "npx"
+args = ["-y", "local-delegate-mcp"]
+
+[mcp_servers.local_delegate.env]
+LOCAL_LLM_BASE_URL = "http://127.0.0.1:28888"
+LOCAL_LLM_MODEL = "qwen4"
+LOCAL_LLM_EFFORT = "low"
+```
+
+## Environment Variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `LOCAL_LLM_BASE_URL` | `http://127.0.0.1:28888` | Base URL of your OpenAI-compatible local server |
+| `LOCAL_LLM_MODEL` | `qwen4` | Model identifier sent in `/v1/chat/completions` |
+| `LOCAL_LLM_API_KEY` | `local` | Bearer token (if required by your local server) |
+| `LOCAL_LLM_EFFORT` | `low` | Default `reasoning_effort` (`none`, `low`, `medium`, `high`, `xhigh`, `default`) |
+| `LOCAL_LLM_MAX_TOKENS` | `16384` | Default max output tokens |
+| `LOCAL_LLM_RETRY_503` | `10` | Auto-retry attempts when local server returns HTTP 503 while loading |
+| `LOCAL_LLM_RETRY_DELAY_MS` | `3000` | Delay between 503 retries (ms) |
+| `LOCAL_LLM_UNLOAD_ENDPOINT` | `/unload` | Optional `POST` endpoint to free GPU VRAM |
+
+## Testing
+
+```bash
+npm install
+npm test
+```
+
+## License
+
+[MIT](./LICENSE)
