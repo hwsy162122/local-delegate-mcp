@@ -9,6 +9,7 @@ import http from "node:http";
 import https from "node:https";
 import fs from "node:fs";
 import path from "node:path";
+import { getLedgerPath, readLedger, recordToLedger } from "./ledger.js";
 
 const IMAGE_MIME = {
   ".png": "image/png",
@@ -73,7 +74,15 @@ export class LocalLLMClient {
   }
 
   getStats() {
+    const lp = this.config.ledgerPath || getLedgerPath();
     return {
+      session: {
+        ...this.stats,
+        totalTokens: this.stats.promptTokens + this.stats.completionTokens,
+        estimatedCloudSavingsUsd: this.getEstimatedSavingsUsd(),
+      },
+      lifetime: readLedger(lp),
+      // Backwards-compatible flat fields for session stats
       ...this.stats,
       totalTokens: this.stats.promptTokens + this.stats.completionTokens,
       estimatedCloudSavingsUsd: this.getEstimatedSavingsUsd(),
@@ -204,10 +213,24 @@ export class LocalLLMClient {
         const completionTokens = Number(usage.completion_tokens || Math.ceil(content.length / 4));
         const elapsedMs = Date.now() - t0;
 
+        const callInUsd = (promptTokens / 1_000_000) * this.config.cloudInputPricePer1M;
+        const callOutUsd = (completionTokens / 1_000_000) * this.config.cloudOutputPricePer1M;
+
         this.stats.requests++;
         this.stats.promptTokens += promptTokens;
         this.stats.completionTokens += completionTokens;
         this.stats.totalMs += elapsedMs;
+
+        recordToLedger(
+          {
+            promptTokens,
+            completionTokens,
+            elapsedMs,
+            retries503: attempt > 0 ? attempt : 0,
+            savingsUsd: callInUsd + callOutUsd,
+          },
+          this.config.ledgerPath || getLedgerPath(),
+        );
 
         return {
           content,

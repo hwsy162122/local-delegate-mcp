@@ -25,6 +25,10 @@ export function loadConfig(env = process.env) {
       env.LOCAL_LLM_UNLOAD_ENDPOINT !== undefined
         ? env.LOCAL_LLM_UNLOAD_ENDPOINT
         : preset.unloadEndpoint,
+    allowedRoots: env.LOCAL_LLM_ALLOWED_ROOTS
+      ? env.LOCAL_LLM_ALLOWED_ROOTS.split(process.platform === "win32" ? ";" : ":").map((s) => s.trim()).filter(Boolean)
+      : [],
+    ledgerPath: env.LOCAL_DELEGATE_STATS_PATH || null,
     cloudInputPricePer1M: Number(env.CLOUD_INPUT_PRICE_PER_1M || 3.0),
     cloudOutputPricePer1M: Number(env.CLOUD_OUTPUT_PRICE_PER_1M || 15.0),
   };

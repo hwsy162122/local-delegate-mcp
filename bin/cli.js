@@ -12,6 +12,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { loadConfig } from "../src/config.js";
 import { LocalLLMClient } from "../src/client.js";
 import { createDelegateServer } from "../src/server.js";
+import { readLedger, getLedgerPath } from "../src/ledger.js";
+import { generateClientSnippet } from "../src/init.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
@@ -28,9 +30,11 @@ if (process.argv.includes("--help") || process.argv.includes("-h") || cmd === "h
 MCP server that offloads token-heavy coding tasks from cloud agents to your local LLM.
 
 Commands:
-  (default)   Start the stdio MCP server
-  doctor      Check Node version, proxy env, preset config, and local LLM health
-  bench       Run a quick local speed & estimated cloud savings benchmark
+  (default)              Start the stdio MCP server
+  doctor                 Check Node version, proxy env, preset config, and local LLM health
+  bench                  Run a quick local speed & estimated cloud savings benchmark
+  stats                  Show lifetime offloaded tokens & estimated cloud USD saved
+  init --client <name>   Print MCP config for claude | codex | cursor | antigravity
 
 Environment variables:
   LOCAL_LLM_PRESET          basalt | ollama | llamacpp | lmstudio | vllm (default: basalt)
@@ -82,6 +86,34 @@ if (cmd === "bench") {
   console.log(`  Tokens          : ${res.usage.promptTokens} in / ${res.usage.completionTokens} out`);
   console.log(`  Throughput      : ~${tokPerSec} tok/s`);
   console.log(`  Est. Cloud Cost : $${client.getEstimatedSavingsUsd()} saved on this single call (0¢ local)`);
+  process.exit(0);
+}
+
+if (cmd === "stats") {
+  const lp = config.ledgerPath || getLedgerPath();
+  const s = readLedger(lp);
+  const totalTok = s.promptTokens + s.completionTokens;
+  const avgTps = s.totalMs > 0 ? ((s.completionTokens / (s.totalMs / 1000))).toFixed(1) : "0.0";
+  console.log(`┌─────────────────────────────────────────────────┐`);
+  console.log(`│  local-delegate-mcp v${pkg.version.padEnd(6)} · Lifetime Savings │`);
+  console.log(`├─────────────────────────────────────────────────┤`);
+  console.log(`│  Requests Offloaded : ${String(s.requests).padEnd(25)} │`);
+  console.log(`│  Total Tokens Local : ${totalTok.toLocaleString().padEnd(25)} │`);
+  console.log(`│    ├─ Input Tokens  : ${s.promptTokens.toLocaleString().padEnd(25)} │`);
+  console.log(`│    └─ Output Tokens : ${s.completionTokens.toLocaleString().padEnd(25)} │`);
+  console.log(`│  Avg Output Speed   : ${(avgTps + " tok/s").padEnd(25)} │`);
+  console.log(`│  Est. Cloud Saved   : ${("$" + s.estimatedCloudSavingsUsd.toFixed(4) + " USD").padEnd(25)} │`);
+  console.log(`└─────────────────────────────────────────────────┘`);
+  console.log(`Ledger: ${lp}`);
+  process.exit(0);
+}
+
+if (cmd === "init") {
+  const idx = process.argv.indexOf("--client");
+  const target = idx >= 0 && process.argv[idx + 1] ? process.argv[idx + 1] : "claude";
+  const snip = generateClientSnippet(target, config);
+  console.log(`# Add this to ${snip.targetHint} (${snip.format}):\n`);
+  console.log(snip.content);
   process.exit(0);
 }
 

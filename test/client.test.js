@@ -70,6 +70,7 @@ function startMockLLM() {
 test("LocalLLMClient retries 503 lazy-load, attaches files, tracks savings, and unloads", async () => {
   const mock = await startMockLLM();
   const tmpFile = path.join(os.tmpdir(), `ldm-test-${Date.now()}.txt`);
+  const tmpLedger = path.join(os.tmpdir(), `ldm-ledger-${Date.now()}.json`);
   fs.writeFileSync(tmpFile, "sample context data", "utf8");
 
   try {
@@ -78,6 +79,7 @@ test("LocalLLMClient retries 503 lazy-load, attaches files, tracks savings, and 
       LOCAL_LLM_MODEL: "test-local-model",
       LOCAL_LLM_RETRY_503: "5",
       LOCAL_LLM_RETRY_DELAY_MS: "20",
+      LOCAL_DELEGATE_STATS_PATH: tmpLedger,
     });
     const client = new LocalLLMClient(cfg);
 
@@ -103,6 +105,7 @@ test("LocalLLMClient retries 503 lazy-load, attaches files, tracks savings, and 
     assert.equal(mock.getUnloaded(), true);
   } finally {
     fs.rmSync(tmpFile, { force: true });
+    fs.rmSync(tmpLedger, { force: true });
     await mock.close();
   }
 });

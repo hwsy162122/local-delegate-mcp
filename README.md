@@ -30,16 +30,18 @@ is slow and expensive. **`local-delegate-mcp`** keeps large file inputs and larg
 
 ## Key Features
 
-- **6 Purpose-Built Token-Saving MCP Tools**:
+- **7 Purpose-Built Token-Saving MCP Tools**:
   - `local_draft_file` — Draft code, tests, or docs locally and write **straight to disk** with automatic `.js`/`.json` syntax verification (zero cloud output tokens spent on file contents).
   - `local_summarize_files` — Feed huge logs/files directly from disk into your local LLM's context window and return a compact triage summary.
   - `local_batch_transform` — Batch-process multiple files (tests, translations, refactoring) straight to disk.
+  - `local_review_diff` — Run `git diff` locally and review changes for bugs/edge cases with zero cloud input tokens.
   - `local_route_advice` — Inspect file sizes on disk (zero cloud tokens) and recommend `local` vs `cloud` vs `hybrid` routing with estimated USD savings.
   - `local_ask` — General local query with optional file attachments and **local vision image support**.
-  - `local_status` — Check local server health, inspect cumulative **tokens offloaded & estimated cloud USD saved**, and trigger optional **VRAM unload**.
-- **Built-in Presets & Diagnostic CLI (`doctor` / `bench`)**:
+  - `local_status` — Check local server health, inspect **session & lifetime offloaded tokens + estimated cloud USD saved**, and trigger optional **VRAM unload**.
+- **Built-in Presets, Persistent Ledger & CLI (`doctor` / `bench` / `stats` / `init`)**:
   - Set `LOCAL_LLM_PRESET=basalt|ollama|llamacpp|lmstudio|vllm` for instant zero-boilerplate setup.
-  - Run `npx -y github:hwsy162122/local-delegate-mcp doctor` to verify Node, proxy bypass, and local server health, or `bench` to measure live `tok/s`!
+  - Run `npx -y github:hwsy162122/local-delegate-mcp doctor` to verify Node, proxy bypass, and local server health, `bench` to measure live `tok/s`, `stats` to view your lifetime savings card, or `init --client codex` to print ready-to-paste config.
+  - Optional `LOCAL_LLM_ALLOWED_ROOTS` directory allowlist to sandbox file writes.
 - **Built for Real Local Setups**:
   - **Proxy-proof localhost client**: Uses Node's direct `http`/`https` client so system `HTTP_PROXY` / `HTTPS_PROXY` (Clash, v2ray, corporate VPNs) never break `127.0.0.1`.
   - **Lazy-load HTTP 503 auto-retry**: Seamlessly waits while on-demand servers (like Basalt with `idle-unload`) load weights into VRAM.

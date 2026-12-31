@@ -11,6 +11,18 @@ import { z } from "zod";
 import { extractCodeContent, stripThinkBlocks } from "./extract.js";
 import { analyzeRoute } from "./router.js";
 
+function assertAllowedWritePath(absPath, allowedRoots = []) {
+  if (!allowedRoots || allowedRoots.length === 0) return;
+  const normTarget = path.resolve(absPath).toLowerCase();
+  const ok = allowedRoots.some((root) => {
+    const normRoot = path.resolve(root).toLowerCase();
+    return normTarget === normRoot || normTarget.startsWith(normRoot + path.sep);
+  });
+  if (!ok) {
+    throw new Error(`Write blocked by LOCAL_LLM_ALLOWED_ROOTS: ${absPath}`);
+  }
+}
+
 function validateWrittenFile(absPath, content) {
   const ext = path.extname(absPath).toLowerCase();
   if (ext === ".json") {
@@ -79,6 +91,7 @@ export function createDelegateServer(client, version = "0.1.0") {
 
       const finalContent = extractCode ? extractCodeContent(res.content) : stripThinkBlocks(res.content);
       const absOut = path.resolve(outputPath);
+      assertAllowedWritePath(absOut, client.config.allowedRoots);
       fs.mkdirSync(path.dirname(absOut), { recursive: true });
       fs.writeFileSync(absOut, finalContent, "utf8");
 
@@ -174,6 +187,7 @@ export function createDelegateServer(client, version = "0.1.0") {
         });
         const text = extractCode ? extractCodeContent(res.content) : stripThinkBlocks(res.content);
         const absOut = path.resolve(item.outputPath);
+        assertAllowedWritePath(absOut, client.config.allowedRoots);
         fs.mkdirSync(path.dirname(absOut), { recursive: true });
         fs.writeFileSync(absOut, text, "utf8");
         report.push(
@@ -260,6 +274,58 @@ export function createDelegateServer(client, version = "0.1.0") {
       const advice = analyzeRoute({ task, files, config: client.config });
       return {
         content: [{ type: "text", text: JSON.stringify(advice, null, 2) }],
+      };
+    },
+  );
+
+  // 7. local_review_diff: Run git diff locally and review with local LLM (zero cloud input tokens)
+  server.registerTool(
+    "local_review_diff",
+    {
+      title: "Review Git Diff Locally",
+      description:
+        "Read git diff directly inside a local repository and review it with the local LLM for bugs, regressions, edge cases, and style issues without sending the raw diff to cloud tokens.",
+      inputSchema: {
+        repoDir: z.string().optional().default(".").describe("Path to the git repository (default: current directory)."),
+        staged: z.boolean().optional().default(false).describe("If true, review staged changes (`git diff --cached`)."),
+        baseRef: z.string().optional().describe("Optional base ref (e.g. `main` or `HEAD~1`) to diff against."),
+        focus: z.string().optional().describe("Optional review focus (e.g. 'security', 'performance', 'edge cases')."),
+        effort: z.enum(["none", "low", "medium", "high", "xhigh", "default"]).optional(),
+      },
+    },
+    async ({ repoDir = ".", staged = false, baseRef, focus, effort }) => {
+      const args = ["diff"];
+      if (staged) args.push("--cached");
+      else if (baseRef) args.push(baseRef);
+      const git = spawnSync("git", args, { cwd: path.resolve(repoDir), encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+      if (git.status !== 0) {
+        return {
+          content: [{ type: "text", text: `git diff failed in ${repoDir}: ${(git.stderr || "").trim()}` }],
+        };
+      }
+      const diffText = (git.stdout || "").trim();
+      if (!diffText) {
+        return { content: [{ type: "text", text: "No changes found in git diff." }] };
+      }
+      const prompt = [
+        "Review the following git diff concisely. Report only concrete bugs, logic flaws, edge cases, or missing error handling with file names and line context. If everything looks solid, say LGTM.",
+        focus ? `Extra review focus: ${focus}` : "",
+        `\n\`\`\`diff\n${diffText}\n\`\`\``,
+      ].filter(Boolean).join("\n");
+
+      const res = await client.chat({
+        prompt,
+        system: "You are a strict, high-signal code reviewer. Be concise and actionable.",
+        effort,
+        maxTokens: 4096,
+      });
+      return {
+        content: [
+          {
+            type: "text",
+            text: `${stripThinkBlocks(res.content)}\n\n---\n_Local diff review: ${diffText.length} chars diff, ${res.usage.promptTokens} in / ${res.usage.completionTokens} out tokens in ${(res.elapsedMs / 1000).toFixed(1)}s._`,
+          },
+        ],
       };
     },
   );
