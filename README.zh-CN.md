@@ -27,7 +27,7 @@
   "mcpServers": {
     "local-delegate": {
       "command": "npx",
-      "args": ["-y", "local-delegate-mcp"],
+      "args": ["-y", "github:hwsy162122/local-delegate-mcp"],
       "env": {
         "LOCAL_LLM_BASE_URL": "http://127.0.0.1:28888",
         "LOCAL_LLM_MODEL": "qwen4",
@@ -44,7 +44,7 @@
 ```toml
 [mcp_servers.local_delegate]
 command = "npx"
-args = ["-y", "local-delegate-mcp"]
+args = ["-y", "github:hwsy162122/local-delegate-mcp"]
 
 [mcp_servers.local_delegate.env]
 LOCAL_LLM_BASE_URL = "http://127.0.0.1:28888"
