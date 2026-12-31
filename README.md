@@ -58,7 +58,7 @@ is slow and expensive. **`local-delegate-mcp`** keeps large file inputs and larg
   "mcpServers": {
     "local-delegate": {
       "command": "npx",
-      "args": ["-y", "local-delegate-mcp"],
+      "args": ["-y", "github:hwsy162122/local-delegate-mcp"],
       "env": {
         "LOCAL_LLM_BASE_URL": "http://127.0.0.1:28888",
         "LOCAL_LLM_MODEL": "qwen4",
@@ -75,7 +75,7 @@ is slow and expensive. **`local-delegate-mcp`** keeps large file inputs and larg
 ```toml
 [mcp_servers.local_delegate]
 command = "npx"
-args = ["-y", "local-delegate-mcp"]
+args = ["-y", "github:hwsy162122/local-delegate-mcp"]
 
 [mcp_servers.local_delegate.env]
 LOCAL_LLM_BASE_URL = "http://127.0.0.1:28888"
