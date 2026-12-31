@@ -87,6 +87,29 @@ LOCAL_LLM_MODEL = "qwen4"
 LOCAL_LLM_EFFORT = "low"
 ```
 
+### 第 3 步：重启客户端，直接说人话就能使唤
+
+保存配置并重启 Codex / Claude Code / Cursor / Antigravity 后，你**不需要记任何工具名**，平时直接这样跟云端 AI 说话，它会自动调用本地模型干活：
+
+- **写单测 / 样板代码（省云端输出 Token）**：
+  > “让本地模型帮我给 `src/auth.js` 写完整单元测试，然后你来跑一遍检查。”
+- **看超大日志 / 长文件（省云端输入 Token）**：
+  > “用本地模型先总结一下 `crash.log` 里的核心报错，再告诉我怎么修。”
+- **批量处理多文件**：
+  > “把 `docs/` 下面这 5 个文档用本地模型批量翻译成英文。”
+- **本地代码审查**：
+  > “让本地模型先帮我 review 一下现在的 `git diff` 有没有 Bug 或边界问题。”
+- **查看省钱统计 / 释放显存**：
+  > “看看本地模型累计省了多少钱，顺便帮我卸载显存。”
+
+平时也可以随时在终端里体检、测速或查看累计省钱卡片：
+
+```bash
+npx -y github:hwsy162122/local-delegate-mcp doctor
+npx -y github:hwsy162122/local-delegate-mcp bench
+npx -y github:hwsy162122/local-delegate-mcp stats
+```
+
 ## 运行测试
 
 ```bash

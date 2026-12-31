@@ -114,6 +114,29 @@ LOCAL_LLM_MODEL = "qwen4"
 LOCAL_LLM_EFFORT = "low"
 ```
 
+### 3. Restart your client & talk naturally
+
+After saving the config and restarting Claude Code / Codex / Cursor / Antigravity, you **don't need to memorize any tool names** — just prompt your cloud agent in plain language:
+
+- **Draft unit tests or boilerplate (saves cloud output tokens):**
+  > *"Use the local LLM to write unit tests for `src/auth.js`, then run them and review the result."*
+- **Triage huge logs or big source files (saves cloud input tokens):**
+  > *"Have the local LLM summarize the root cause in `crash.log`, then tell me how to fix it."*
+- **Batch-process multiple files:**
+  > *"Use the local LLM to translate these 5 files in `docs/` into English."*
+- **Pre-commit local diff review:**
+  > *"Ask the local LLM to review my current `git diff` for bugs and edge cases."*
+- **Check health, savings, or free GPU VRAM:**
+  > *"Check local LLM savings and unload the model from VRAM."*
+
+At any time in your terminal, verify your setup or view your lifetime savings card:
+
+```bash
+npx -y github:hwsy162122/local-delegate-mcp doctor
+npx -y github:hwsy162122/local-delegate-mcp bench
+npx -y github:hwsy162122/local-delegate-mcp stats
+```
+
 ## Environment Variables
 
 | Variable | Default | Description |
