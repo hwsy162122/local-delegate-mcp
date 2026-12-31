@@ -1,16 +1,27 @@
 # local-delegate-mcp
 
+[![CI](https://github.com/hwsy162122/local-delegate-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/hwsy162122/local-delegate-mcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/hwsy162122/local-delegate-mcp)](https://github.com/hwsy162122/local-delegate-mcp/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
 **为云端编程 Agent 节省 70–95% Token 费用！** 让云端旗舰模型（**Claude Code**、**OpenAI Codex CLI**、**Cursor**、**Antigravity**、**Windsurf**）只负责架构、规划和代码审核，通过 MCP 协议把高 Token 消耗的脏活累活无缝外包给你本地的大模型（**Basalt**、**llama.cpp**、**Ollama**、**vLLM**、**LM Studio**）。
 
-## 核心工具（5 个专为省 Token 设计的 MCP 工具）
+## 核心工具（6 个专为省 Token 设计的 MCP 工具）
 
-1. **`local_draft_file`**：让本地模型生成单测、样板代码、文档或模块并**直接写盘**，只给云端 Agent 返回一行确认信息（云端零输出 Token 消耗）。
+1. **`local_draft_file`**：让本地模型生成单测、样板代码、文档或模块并**直接写盘**，自动校验 `.js`/`.json` 语法，只给云端 Agent 返回一行确认信息（云端零输出 Token 消耗）。
 2. **`local_summarize_files`**：直接从硬盘把超大日志/长源码喂给本地大上下文模型（如 128K–512K），只把精炼摘要返回云端（节省 90%+ 云端输入 Token）。
 3. **`local_batch_transform`**：批量处理多个文件（批量补单测、加注释、翻译文档、迁移代码）并直接写盘。
-4. **`local_ask`**：通用本地零成本问答，支持附带本地文件与**本地视觉看图**。
-5. **`local_status`**：检测本地服务健康状态、统计本次会话**累计分流 Token 与预估节省云端美元账单**，并支持按需触发**卸载释放显存（VRAM Unload）**。
+4. **`local_route_advice`**：零云端 Token 扫描本地目标文件体积，自动给出 `local` / `cloud` / `hybrid` 路由建议与预估节省美元金额。
+5. **`local_ask`**：通用本地零成本问答，支持附带本地文件与**本地视觉看图**。
+6. **`local_status`**：检测本地服务健康状态、统计本次会话**累计分流 Token 与预估节省云端美元账单**，并支持按需触发**卸载释放显存（VRAM Unload）**。
+
+## 内置多后端预设与体检/测速 CLI
+
+- 通过 `LOCAL_LLM_PRESET=basalt|ollama|llamacpp|lmstudio|vllm` 一键切换后端默认端口与模型。
+- 一行体检：`npx -y github:hwsy162122/local-delegate-mcp doctor`（检测 Node、系统代理绕过与本地模型健康状态）。
+- 一行测速：`npx -y github:hwsy162122/local-delegate-mcp bench`（实测本地 `tok/s` 吞吐与单次节省费用）。
 
 ## 专为真实本地部署解决的痛点
 

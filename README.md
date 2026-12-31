@@ -1,5 +1,9 @@
 # local-delegate-mcp
 
+[![CI](https://github.com/hwsy162122/local-delegate-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/hwsy162122/local-delegate-mcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/hwsy162122/local-delegate-mcp)](https://github.com/hwsy162122/local-delegate-mcp/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
 **Save 70–95% of your cloud coding-agent tokens** by letting frontier cloud agents (**Claude Code**, **OpenAI Codex CLI**, **Cursor**, **Antigravity**, **Windsurf**) delegate token-heavy grunt work to your **local LLM** (**Basalt**, **llama.cpp**, **Ollama**, **vLLM**, **LM Studio**) via the Model Context Protocol (MCP).
@@ -26,12 +30,16 @@ is slow and expensive. **`local-delegate-mcp`** keeps large file inputs and larg
 
 ## Key Features
 
-- **5 Purpose-Built Token-Saving MCP Tools**:
-  - `local_draft_file` — Draft code, tests, or docs locally and write **straight to disk** (zero cloud output tokens spent on file contents).
+- **6 Purpose-Built Token-Saving MCP Tools**:
+  - `local_draft_file` — Draft code, tests, or docs locally and write **straight to disk** with automatic `.js`/`.json` syntax verification (zero cloud output tokens spent on file contents).
   - `local_summarize_files` — Feed huge logs/files directly from disk into your local LLM's context window and return a compact triage summary.
   - `local_batch_transform` — Batch-process multiple files (tests, translations, refactoring) straight to disk.
+  - `local_route_advice` — Inspect file sizes on disk (zero cloud tokens) and recommend `local` vs `cloud` vs `hybrid` routing with estimated USD savings.
   - `local_ask` — General local query with optional file attachments and **local vision image support**.
   - `local_status` — Check local server health, inspect cumulative **tokens offloaded & estimated cloud USD saved**, and trigger optional **VRAM unload**.
+- **Built-in Presets & Diagnostic CLI (`doctor` / `bench`)**:
+  - Set `LOCAL_LLM_PRESET=basalt|ollama|llamacpp|lmstudio|vllm` for instant zero-boilerplate setup.
+  - Run `npx -y github:hwsy162122/local-delegate-mcp doctor` to verify Node, proxy bypass, and local server health, or `bench` to measure live `tok/s`!
 - **Built for Real Local Setups**:
   - **Proxy-proof localhost client**: Uses Node's direct `http`/`https` client so system `HTTP_PROXY` / `HTTPS_PROXY` (Clash, v2ray, corporate VPNs) never break `127.0.0.1`.
   - **Lazy-load HTTP 503 auto-retry**: Seamlessly waits while on-demand servers (like Basalt with `idle-unload`) load weights into VRAM.

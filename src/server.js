@@ -5,9 +5,29 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { extractCodeContent, stripThinkBlocks } from "./extract.js";
+import { analyzeRoute } from "./router.js";
+
+function validateWrittenFile(absPath, content) {
+  const ext = path.extname(absPath).toLowerCase();
+  if (ext === ".json") {
+    try {
+      JSON.parse(content);
+      return " [syntax: JSON OK]";
+    } catch (e) {
+      return ` [SYNTAX ERROR (JSON): ${e.message}]`;
+    }
+  }
+  if (ext === ".js" || ext === ".mjs" || ext === ".cjs") {
+    const chk = spawnSync(process.execPath, ["--check", absPath], { encoding: "utf8" });
+    if (chk.status === 0) return " [syntax: JS OK]";
+    return ` [SYNTAX ERROR (JS): ${(chk.stderr || "").trim().slice(0, 220)}]`;
+  }
+  return "";
+}
 
 export function createDelegateServer(client, version = "0.1.0") {
   const server = new McpServer({
@@ -34,6 +54,11 @@ export function createDelegateServer(client, version = "0.1.0") {
           .optional()
           .default(true)
           .describe("Strip <think> blocks and outer Markdown code fences before writing (default: true)."),
+        validateSyntax: z
+          .boolean()
+          .optional()
+          .default(true)
+          .describe("Run automatic syntax check on written .js/.mjs/.cjs/.json files (default: true)."),
         effort: z
           .enum(["none", "low", "medium", "high", "xhigh", "default"])
           .optional()
@@ -41,7 +66,7 @@ export function createDelegateServer(client, version = "0.1.0") {
         maxTokens: z.number().int().positive().optional().describe("Max output tokens override."),
       },
     },
-    async ({ prompt, outputPath, contextFiles = [], extractCode = true, effort, maxTokens }) => {
+    async ({ prompt, outputPath, contextFiles = [], extractCode = true, validateSyntax = true, effort, maxTokens }) => {
       const res = await client.chat({
         prompt,
         system: extractCode
@@ -60,12 +85,13 @@ export function createDelegateServer(client, version = "0.1.0") {
       const lines = finalContent.split(/\r?\n/).length;
       const bytes = Buffer.byteLength(finalContent, "utf8");
       const warn = res.truncated ? " [WARNING: output hit max_tokens and may be truncated!]" : "";
+      const syntaxNote = validateSyntax ? validateWrittenFile(absOut, finalContent) : "";
 
       return {
         content: [
           {
             type: "text",
-            text: `Wrote ${absOut} (${lines} lines, ${bytes} bytes) in ${(res.elapsedMs / 1000).toFixed(1)}s using local LLM (${res.usage.promptTokens} in / ${res.usage.completionTokens} out tokens).${warn}`,
+            text: `Wrote ${absOut} (${lines} lines, ${bytes} bytes) in ${(res.elapsedMs / 1000).toFixed(1)}s using local LLM (${res.usage.promptTokens} in / ${res.usage.completionTokens} out tokens).${syntaxNote}${warn}`,
           },
         ],
       };
@@ -214,6 +240,26 @@ export function createDelegateServer(client, version = "0.1.0") {
       };
       return {
         content: [{ type: "text", text: JSON.stringify(summary, null, 2) }],
+      };
+    },
+  );
+
+  // 6. local_route_advice: Inspect file sizes on disk & recommend local vs cloud vs hybrid
+  server.registerTool(
+    "local_route_advice",
+    {
+      title: "Recommend Local vs Cloud Routing",
+      description:
+        "Inspect target file sizes on disk without reading them into cloud context, estimate token volume and USD savings, and recommend whether to run the task locally, on cloud, or hybrid.",
+      inputSchema: {
+        task: z.string().describe("Short description of the task you plan to perform."),
+        files: z.array(z.string()).optional().default([]).describe("Optional file paths involved in the task."),
+      },
+    },
+    async ({ task, files = [] }) => {
+      const advice = analyzeRoute({ task, files, config: client.config });
+      return {
+        content: [{ type: "text", text: JSON.stringify(advice, null, 2) }],
       };
     },
   );

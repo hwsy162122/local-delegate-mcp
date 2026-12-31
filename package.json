@@ -1,6 +1,6 @@
 {
   "name": "local-delegate-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server that offloads token-heavy drafting, unit tests, large-file triage, and batch transforms from cloud coding agents (Claude Code, Codex, Cursor, Antigravity) to your local LLM (Basalt, llama.cpp, Ollama, vLLM, LM Studio).",
   "type": "module",
   "main": "src/server.js",
