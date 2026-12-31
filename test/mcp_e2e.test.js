@@ -11,7 +11,7 @@ function sendJsonRpc(child, msg) {
   child.stdin.write(JSON.stringify(msg) + "\n");
 }
 
-test("MCP stdio server completes initialize, lists all 7 tools, and calls local_route_advice", async () => {
+test("MCP stdio server completes initialize, lists all 8 tools, and calls local_route_advice", async () => {
   const child = spawn(process.execPath, [CLI_PATH], {
     stdio: ["pipe", "pipe", "pipe"],
     env: { ...process.env, LOCAL_LLM_PRESET: "basalt" },
@@ -67,6 +67,7 @@ test("MCP stdio server completes initialize, lists all 7 tools, and calls local_
       "local_ask",
       "local_batch_transform",
       "local_draft_file",
+      "local_locate_code",
       "local_review_diff",
       "local_route_advice",
       "local_status",

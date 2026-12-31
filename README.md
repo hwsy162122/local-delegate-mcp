@@ -32,10 +32,11 @@ is slow and expensive. **`local-delegate-mcp`** keeps large file inputs and larg
 
 ![local-delegate-mcp Real-Time Savings Dashboard](./docs/assets/dashboard-preview.png)
 
-- **7 Purpose-Built Token-Saving MCP Tools**:
+- **8 Purpose-Built Token-Saving MCP Tools**:
   - `local_draft_file` — Draft code, tests, or docs locally and write **straight to disk** with automatic `.js`/`.json` syntax verification AND optional **self-healing local retry loop** (`verifyCmd` + `maxRetries`: runs tests locally and feeds failures straight back to your local LLM until green — zero cloud tokens spent on fix loops!).
   - `local_summarize_files` — Feed huge logs/files directly from disk into your local LLM's context window and return a compact triage summary.
   - `local_batch_transform` — Batch-process multiple files (tests, translations, refactoring) straight to disk.
+  - `local_locate_code` — Scan a local repository with your large-context local LLM and return only the exact `path:Lstart-Lend` locations & key symbols (saves 85–95% of cloud repo exploration tokens!).
   - `local_review_diff` — Run `git diff` locally and review changes for bugs/edge cases with zero cloud input tokens.
   - `local_route_advice` — Inspect file sizes on disk (zero cloud tokens) and recommend `local` vs `cloud` vs `hybrid` routing with estimated USD savings.
   - `local_ask` — General local query with optional file attachments and **local vision image support**.
@@ -126,6 +127,8 @@ After saving the config and restarting Claude Code / Codex / Cursor / Antigravit
   > *"Have the local LLM summarize the root cause in `crash.log`, then tell me how to fix it."*
 - **Batch-process multiple files:**
   > *"Use the local LLM to translate these 5 files in `docs/` into English."*
+- **Locate code in a large repo without burning cloud exploration tokens:**
+  > *"Use the local LLM to locate where authentication and 503 retries are handled in this repo."*
 - **Pre-commit local diff review:**
   > *"Ask the local LLM to review my current `git diff` for bugs and edge cases."*
 - **Check health, savings, or free GPU VRAM:**

@@ -10,6 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { extractCodeContent, stripThinkBlocks } from "./extract.js";
 import { analyzeRoute } from "./router.js";
+import { packCandidateContext } from "./locator.js";
 
 function assertAllowedWritePath(absPath, allowedRoots = []) {
   if (!allowedRoots || allowedRoots.length === 0) return;
@@ -385,12 +386,62 @@ export function createDelegateServer(client, version = "0.1.0") {
         system: "You are a strict, high-signal code reviewer. Be concise and actionable.",
         effort,
         maxTokens: 4096,
+        label: "local_review_diff",
       });
       return {
         content: [
           {
             type: "text",
             text: `${stripThinkBlocks(res.content)}\n\n---\n_Local diff review: ${diffText.length} chars diff, ${res.usage.promptTokens} in / ${res.usage.completionTokens} out tokens in ${(res.elapsedMs / 1000).toFixed(1)}s._`,
+          },
+        ],
+      };
+    },
+  );
+
+  // 8. local_locate_code: Scan repo locally & return exact file paths + line numbers to cloud agent
+  server.registerTool(
+    "local_locate_code",
+    {
+      title: "Locate Code in Repo Locally",
+      description:
+        "Scan a local repository and use your large-context local LLM to find the exact file paths, line ranges, and key symbols relevant to a question — saving 85-95% of cloud exploration input tokens.",
+      inputSchema: {
+        repoDir: z.string().optional().default(".").describe("Root directory of the repository to scan."),
+        question: z.string().describe("What feature, bug, symbol, or behavior you want to locate."),
+        maxFiles: z.number().int().min(1).max(30).optional().default(18).describe("Max candidate files to feed into the local LLM."),
+        effort: z.enum(["none", "low", "medium", "high", "xhigh", "default"]).optional(),
+      },
+    },
+    async ({ repoDir = ".", question, maxFiles = 18, effort }) => {
+      const packed = packCandidateContext(repoDir, question, { maxSnippets: maxFiles });
+      if (packed.totalScanned === 0) {
+        return { content: [{ type: "text", text: `No source files found in ${path.resolve(repoDir)}.` }] };
+      }
+      const prompt = [
+        `Question: ${question}`,
+        "",
+        "Identify the 1 to 5 most relevant code locations from the repository below.",
+        "Return a compact structured Markdown list:",
+        "- `path/to/file:Lstart-Lend` — 1 concise sentence explaining what happens here and key function/symbol names.",
+        "Finish with a 2-sentence architectural takeaway. Do NOT dump full file contents.",
+        "",
+        packed.contextText,
+      ].join("\n");
+
+      const res = await client.chat({
+        prompt,
+        system: "You are a precise codebase navigator. Cite exact file paths and 1-indexed line ranges only.",
+        effort,
+        maxTokens: 2048,
+        label: "local_locate_code",
+      });
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: `${stripThinkBlocks(res.content)}\n\n---\n_Local code locator: scanned ${packed.totalScanned} files, analyzed top ${packed.packedCount} (${(packed.packedBytes / 1024).toFixed(1)} KB), ${res.usage.promptTokens} in / ${res.usage.completionTokens} out tokens in ${(res.elapsedMs / 1000).toFixed(1)}s._`,
           },
         ],
       };

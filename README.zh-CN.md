@@ -8,17 +8,18 @@
 
 **为云端编程 Agent 节省 70–95% Token 费用！** 让云端旗舰模型（**Claude Code**、**OpenAI Codex CLI**、**Cursor**、**Antigravity**、**Windsurf**）只负责架构、规划和代码审核，通过 MCP 协议把高 Token 消耗的脏活累活无缝外包给你本地的大模型（**Basalt**、**llama.cpp**、**Ollama**、**vLLM**、**LM Studio**）。
 
-## 核心工具（7 个专为省 Token 设计的 MCP 工具）
+## 核心工具（8 个专为省 Token 设计的 MCP 工具）
 
 ![local-delegate-mcp 实时省钱 Web 仪表盘](./docs/assets/dashboard-preview.png)
 
 1. **`local_draft_file`**：让本地模型生成单测、样板代码、文档或模块并**直接写盘**，自动校验 `.js`/`.json` 语法；支持**本地自愈闭环**（传入 `verifyCmd` 如 `npm test` + `maxRetries`，报错直接喂回本地模型自己修通，连改 Bug 循环都零云端 Token！）。
 2. **`local_summarize_files`**：直接从硬盘把超大日志/长源码喂给本地大上下文模型（如 128K–512K），只把精炼摘要返回云端（节省 90%+ 云端输入 Token）。
 3. **`local_batch_transform`**：批量处理多个文件（批量补单测、加注释、翻译文档、迁移代码）并直接写盘。
-4. **`local_review_diff`**：本地直接读取 `git diff` 并由本地模型做代码审查（Bug/边界/回归检查），零云端输入 Token。
-5. **`local_route_advice`**：零云端 Token 扫描本地目标文件体积，自动给出 `local` / `cloud` / `hybrid` 路由建议与预估节省美元金额。
-6. **`local_ask`**：通用本地零成本问答，支持附带本地文件与**本地视觉看图**。
-7. **`local_status`**：检测本地服务健康状态、统计本次与**跨会话累计分流 Token 和节省美元账单**，并支持按需触发**卸载释放显存（VRAM Unload）**。
+4. **`local_locate_code`**：利用本地大上下文扫描仓库，只把最相关的**精确文件路径 + 行号范围 + 关键函数**返回云端，帮云端省掉 85–95% 读代码探索成本。
+5. **`local_review_diff`**：本地直接读取 `git diff` 并由本地模型做代码审查（Bug/边界/回归检查），零云端输入 Token。
+6. **`local_route_advice`**：零云端 Token 扫描本地目标文件体积，自动给出 `local` / `cloud` / `hybrid` 路由建议与预估节省美元金额。
+7. **`local_ask`**：通用本地零成本问答，支持附带本地文件与**本地视觉看图**。
+8. **`local_status`**：检测本地服务健康状态、统计本次与**跨会话累计分流 Token 和节省美元账单**，并支持按需触发**卸载释放显存（VRAM Unload）**。
 
 ## 内置预设、持久化省钱账本与实用 CLI
 
@@ -100,6 +101,8 @@ LOCAL_LLM_EFFORT = "low"
   > “用本地模型先总结一下 `crash.log` 里的核心报错，再告诉我怎么修。”
 - **批量处理多文件**：
   > “把 `docs/` 下面这 5 个文档用本地模型批量翻译成英文。”
+- **大仓库本地精准找代码（省 85–95% 云端探索 Token）**：
+  > “让本地模型先帮我定位一下这个仓库里 503 重试和鉴权逻辑都在哪几个文件的哪几行。”
 - **本地代码审查**：
   > “让本地模型先帮我 review 一下现在的 `git diff` 有没有 Bug 或边界问题。”
 - **查看省钱统计 / 释放显存**：

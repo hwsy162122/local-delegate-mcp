@@ -174,6 +174,7 @@ function renderHtml(version) {
     .tag-diff  { background: rgba(251,191,36,0.14); color: #fde68a; border: 1px solid rgba(251,191,36,0.28); }
     .tag-sum   { background: rgba(167,139,250,0.14); color: #ddd6fe; border: 1px solid rgba(167,139,250,0.28); }
     .tag-batch { background: rgba(251,113,133,0.14); color: #fda4af; border: 1px solid rgba(251,113,133,0.28); }
+    .tag-loc   { background: rgba(99,102,241,0.18); color: #c7d2fe; border: 1px solid rgba(129,140,248,0.34); }
 
     .empty { color: var(--muted); font-size: 13px; padding: 36px 0; text-align: center; }
     #toast {
@@ -272,6 +273,7 @@ function renderHtml(version) {
       if (label.includes("diff")) return "tag-diff";
       if (label.includes("sum")) return "tag-sum";
       if (label.includes("batch")) return "tag-batch";
+      if (label.includes("locate")) return "tag-loc";
       return "tag-draft";
     }
 

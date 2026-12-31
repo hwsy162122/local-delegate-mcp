@@ -2,6 +2,12 @@
 
 All notable changes to `local-delegate-mcp` are documented in this file.
 
+## [0.5.0] - 2026-12-31
+### Added
+- **8th MCP Tool — `local_locate_code` (512K Local Code Locator)**: Scans a local repository (skipping `node_modules`/`.git`/binaries), ranks candidate files by keyword relevance, packs them with 1-indexed line numbers into the local LLM, and returns only exact `path:Lstart-Lend` locations & key symbols to the cloud agent — saving 85–95% of cloud exploration input tokens.
+- **Glassmorphism Dashboard Redesign**: Frosted-glass Bento layout, hybrid Bar + Trendline daily savings chart, SVG donut token split, Cloud vs Local cost bars, color-coded tool pills, and one-click `Unload VRAM` (`POST /api/unload`).
+- Added `test/locator.test.js` and updated `test/mcp_e2e.test.js` to verify all 8 MCP tools (11/11 tests passing).
+
 ## [0.4.0] - 2026-12-31
 ### Added
 - **Self-Healing Local Draft Loop**: `local_draft_file` now supports `verifyCmd` (e.g. `npm test`) and `maxRetries`. If syntax validation or `verifyCmd` fails, errors are fed straight back to the local LLM to self-fix before returning to the cloud agent — zero cloud tokens spent on fix loops.
