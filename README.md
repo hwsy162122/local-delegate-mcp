@@ -47,6 +47,27 @@ is slow and expensive. **`local-delegate-mcp`** keeps large file inputs and larg
   - **Lazy-load HTTP 503 auto-retry**: Seamlessly waits while on-demand servers (like Basalt with `idle-unload`) load weights into VRAM.
   - **Reasoning-model friendly**: Automatically strips `<think>...</think>` blocks and outer Markdown code fences before writing files, and warns if output hits `max_tokens`.
 
+## Real-World Benchmark
+
+Measured on a real multi-file coding project (**17 procedural Canvas 2D art-history animation scenes** for a 2:17 1080p 60fps short film, drafted by a local **Qwen4-35B-A3B** on **Basalt** at **~330.7 tok/s** while the cloud frontier agent handled architecture, visual QA, and final review):
+
+![Hybrid Cloud + Local Qwen4 Showcase — 20 Art-History Scenes](./docs/assets/pelican-showcase.jpg)
+
+| Metric | Cloud-Only Agent | Hybrid (`local-delegate-mcp`) |
+| --- | --- | --- |
+| Generated Code Volume | 17 files · 10,672 lines · 301,123 chars | 17 files · 10,672 lines · 301,123 chars |
+| Offloaded Tokens (est.) | ~47.6K in / ~83.6K out (all billed to cloud) | **~131.2K tokens handled locally ($0.00)** |
+| Cloud Output Tokens for Drafting | ~83,645 tokens | **~0 tokens** (written straight to disk) |
+| Measured Local Throughput | — | **~330.7 tok/s** (`local-delegate-mcp bench`) |
+| First-Pass Syntax Pass Rate | — | 15/17 first try, 17/17 after retry + `node --check` |
+| Est. Cloud Drafting Cost ($3/$15 per 1M) | ~$1.40+ (higher with multi-turn context) | **~$0.10** (review & surgical fixes only, **~92% saved**) |
+
+### CLI Doctor & Live Benchmark
+
+![local-delegate-mcp doctor and bench output](./docs/assets/cli-demo.svg)
+
+> Tip: Run `npx -y github:hwsy162122/local-delegate-mcp bench` on your own machine to measure your local throughput, and `stats` to view your lifetime savings card.
+
 ## Quick Start
 
 ### 1. Start any OpenAI-compatible local LLM server
