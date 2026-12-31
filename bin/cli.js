@@ -14,6 +14,7 @@ import { LocalLLMClient } from "../src/client.js";
 import { createDelegateServer } from "../src/server.js";
 import { readLedger, getLedgerPath } from "../src/ledger.js";
 import { generateClientSnippet } from "../src/init.js";
+import { startDashboardServer } from "../src/dashboard.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
@@ -34,6 +35,7 @@ Commands:
   doctor                 Check Node version, proxy env, preset config, and local LLM health
   bench                  Run a quick local speed & estimated cloud savings benchmark
   stats                  Show lifetime offloaded tokens & estimated cloud USD saved
+  dashboard [--port N]   Launch real-time local savings Web Dashboard (default port 4199)
   init --client <name>   Print MCP config for claude | codex | cursor | antigravity
 
 Environment variables:
@@ -106,6 +108,15 @@ if (cmd === "stats") {
   console.log(`└─────────────────────────────────────────────────┘`);
   console.log(`Ledger: ${lp}`);
   process.exit(0);
+}
+
+if (cmd === "dashboard") {
+  const pIdx = process.argv.indexOf("--port");
+  const port = pIdx >= 0 && process.argv[pIdx + 1] ? Number(process.argv[pIdx + 1]) : 4199;
+  const dash = await startDashboardServer(client, { port, version: pkg.version });
+  console.log(`local-delegate-mcp v${pkg.version} Dashboard running at ${dash.url}`);
+  console.log(`Press Ctrl+C to stop.`);
+  await new Promise(() => {});
 }
 
 if (cmd === "init") {

@@ -10,7 +10,9 @@
 
 ## 核心工具（7 个专为省 Token 设计的 MCP 工具）
 
-1. **`local_draft_file`**：让本地模型生成单测、样板代码、文档或模块并**直接写盘**，自动校验 `.js`/`.json` 语法，只给云端 Agent 返回一行确认信息（云端零输出 Token 消耗）。
+![local-delegate-mcp 实时省钱 Web 仪表盘](./docs/assets/dashboard-preview.png)
+
+1. **`local_draft_file`**：让本地模型生成单测、样板代码、文档或模块并**直接写盘**，自动校验 `.js`/`.json` 语法；支持**本地自愈闭环**（传入 `verifyCmd` 如 `npm test` + `maxRetries`，报错直接喂回本地模型自己修通，连改 Bug 循环都零云端 Token！）。
 2. **`local_summarize_files`**：直接从硬盘把超大日志/长源码喂给本地大上下文模型（如 128K–512K），只把精炼摘要返回云端（节省 90%+ 云端输入 Token）。
 3. **`local_batch_transform`**：批量处理多个文件（批量补单测、加注释、翻译文档、迁移代码）并直接写盘。
 4. **`local_review_diff`**：本地直接读取 `git diff` 并由本地模型做代码审查（Bug/边界/回归检查），零云端输入 Token。
@@ -21,6 +23,7 @@
 ## 内置预设、持久化省钱账本与实用 CLI
 
 - 通过 `LOCAL_LLM_PRESET=basalt|ollama|llamacpp|lmstudio|vllm` 一键切换后端默认端口与模型；支持 `LOCAL_LLM_ALLOWED_ROOTS` 限制写盘白名单目录。
+- 打开实时省钱 Web 仪表盘：`npx -y github:hwsy162122/local-delegate-mcp dashboard`（默认 `http://127.0.0.1:4199`）
 - 一行体检：`npx -y github:hwsy162122/local-delegate-mcp doctor`
 - 一行测速：`npx -y github:hwsy162122/local-delegate-mcp bench`
 - 查看累计省钱卡片：`npx -y github:hwsy162122/local-delegate-mcp stats`

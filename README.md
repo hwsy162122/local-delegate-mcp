@@ -30,17 +30,19 @@ is slow and expensive. **`local-delegate-mcp`** keeps large file inputs and larg
 
 ## Key Features
 
+![local-delegate-mcp Real-Time Savings Dashboard](./docs/assets/dashboard-preview.png)
+
 - **7 Purpose-Built Token-Saving MCP Tools**:
-  - `local_draft_file` — Draft code, tests, or docs locally and write **straight to disk** with automatic `.js`/`.json` syntax verification (zero cloud output tokens spent on file contents).
+  - `local_draft_file` — Draft code, tests, or docs locally and write **straight to disk** with automatic `.js`/`.json` syntax verification AND optional **self-healing local retry loop** (`verifyCmd` + `maxRetries`: runs tests locally and feeds failures straight back to your local LLM until green — zero cloud tokens spent on fix loops!).
   - `local_summarize_files` — Feed huge logs/files directly from disk into your local LLM's context window and return a compact triage summary.
   - `local_batch_transform` — Batch-process multiple files (tests, translations, refactoring) straight to disk.
   - `local_review_diff` — Run `git diff` locally and review changes for bugs/edge cases with zero cloud input tokens.
   - `local_route_advice` — Inspect file sizes on disk (zero cloud tokens) and recommend `local` vs `cloud` vs `hybrid` routing with estimated USD savings.
   - `local_ask` — General local query with optional file attachments and **local vision image support**.
   - `local_status` — Check local server health, inspect **session & lifetime offloaded tokens + estimated cloud USD saved**, and trigger optional **VRAM unload**.
-- **Built-in Presets, Persistent Ledger & CLI (`doctor` / `bench` / `stats` / `init`)**:
+- **Built-in Presets, Real-Time Web Dashboard & CLI (`dashboard` / `doctor` / `bench` / `stats` / `init`)**:
   - Set `LOCAL_LLM_PRESET=basalt|ollama|llamacpp|lmstudio|vllm` for instant zero-boilerplate setup.
-  - Run `npx -y github:hwsy162122/local-delegate-mcp doctor` to verify Node, proxy bypass, and local server health, `bench` to measure live `tok/s`, `stats` to view your lifetime savings card, or `init --client codex` to print ready-to-paste config.
+  - Run `npx -y github:hwsy162122/local-delegate-mcp dashboard` to open the live dark-mode savings dashboard (`http://127.0.0.1:4199`), `doctor` to verify health, `bench` to measure live `tok/s`, `stats` for your ASCII card, or `init --client codex` to print ready-to-paste config.
   - Optional `LOCAL_LLM_ALLOWED_ROOTS` directory allowlist to sandbox file writes.
 - **Built for Real Local Setups**:
   - **Proxy-proof localhost client**: Uses Node's direct `http`/`https` client so system `HTTP_PROXY` / `HTTPS_PROXY` (Clash, v2ray, corporate VPNs) never break `127.0.0.1`.

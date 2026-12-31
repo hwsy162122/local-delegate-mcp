@@ -161,6 +161,8 @@ export class LocalLLMClient {
     effort = this.config.defaultEffort,
     maxTokens = this.config.defaultMaxTokens,
     temperature = this.config.defaultTemperature,
+    label = "local_chat",
+    selfHeal = false,
   }) {
     const userContent = this.buildUserContent(prompt, { files, images });
     const payload = {
@@ -227,7 +229,10 @@ export class LocalLLMClient {
             completionTokens,
             elapsedMs,
             retries503: attempt > 0 ? attempt : 0,
+            selfHeal,
             savingsUsd: callInUsd + callOutUsd,
+            label,
+            model,
           },
           this.config.ledgerPath || getLedgerPath(),
         );

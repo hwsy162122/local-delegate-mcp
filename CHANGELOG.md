@@ -2,6 +2,13 @@
 
 All notable changes to `local-delegate-mcp` are documented in this file.
 
+## [0.4.0] - 2026-12-31
+### Added
+- **Self-Healing Local Draft Loop**: `local_draft_file` now supports `verifyCmd` (e.g. `npm test`) and `maxRetries`. If syntax validation or `verifyCmd` fails, errors are fed straight back to the local LLM to self-fix before returning to the cloud agent — zero cloud tokens spent on fix loops.
+- **Real-Time Savings Web Dashboard (`local-delegate-mcp dashboard`)**: Zero-dependency dark-mode local dashboard (`http://127.0.0.1:4199`) with live KPI cards, daily USD savings bar chart, input/output token split, recent offloaded tasks table, live server health badge, and one-click Markdown summary copy.
+- **Enhanced Persistent Ledger**: Added daily buckets, `selfHeals` counter, and recent-task ring buffer in `~/.local-delegate-mcp/stats.json`.
+- **Self-Heal & Dashboard Automated Tests** (`test/self_heal.test.js`, 9/9 total tests passing).
+
 ## [0.3.0] - 2026-12-31
 ### Added
 - **Persistent Cross-Session Savings Ledger** (`~/.local-delegate-mcp/stats.json`) + `local-delegate-mcp stats` CLI card showing lifetime offloaded tokens, average local tok/s, and estimated cloud USD saved.

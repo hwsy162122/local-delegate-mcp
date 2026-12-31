@@ -28,17 +28,33 @@ function validateWrittenFile(absPath, content) {
   if (ext === ".json") {
     try {
       JSON.parse(content);
-      return " [syntax: JSON OK]";
+      return { ok: true, note: " [syntax: JSON OK]", error: "" };
     } catch (e) {
-      return ` [SYNTAX ERROR (JSON): ${e.message}]`;
+      return { ok: false, note: ` [SYNTAX ERROR (JSON): ${e.message}]`, error: `JSON syntax error: ${e.message}` };
     }
   }
   if (ext === ".js" || ext === ".mjs" || ext === ".cjs") {
     const chk = spawnSync(process.execPath, ["--check", absPath], { encoding: "utf8" });
-    if (chk.status === 0) return " [syntax: JS OK]";
-    return ` [SYNTAX ERROR (JS): ${(chk.stderr || "").trim().slice(0, 220)}]`;
+    if (chk.status === 0) return { ok: true, note: " [syntax: JS OK]", error: "" };
+    const err = (chk.stderr || "").trim().slice(0, 400);
+    return { ok: false, note: ` [SYNTAX ERROR (JS): ${err.slice(0, 220)}]`, error: `JavaScript syntax error:\n${err}` };
   }
-  return "";
+  return { ok: true, note: "", error: "" };
+}
+
+function runVerifyCommand(verifyCmd, cwd) {
+  const run = spawnSync(verifyCmd, {
+    cwd: path.resolve(cwd),
+    shell: true,
+    encoding: "utf8",
+    timeout: 60000,
+    maxBuffer: 4 * 1024 * 1024,
+  });
+  if (run.status === 0) {
+    return { ok: true, output: (run.stdout || "").trim().slice(-400) };
+  }
+  const combined = `${run.stdout || ""}\n${run.stderr || ""}`.trim();
+  return { ok: false, output: combined.slice(-1200) || `Command exited with code ${run.status}` };
 }
 
 export function createDelegateServer(client, version = "0.1.0") {
@@ -71,6 +87,21 @@ export function createDelegateServer(client, version = "0.1.0") {
           .optional()
           .default(true)
           .describe("Run automatic syntax check on written .js/.mjs/.cjs/.json files (default: true)."),
+        verifyCmd: z
+          .string()
+          .optional()
+          .describe("Optional shell verification command (e.g. 'npm test') run locally after writing; failures trigger local self-healing retries."),
+        verifyCwd: z
+          .string()
+          .optional()
+          .describe("Working directory for verifyCmd (defaults to outputPath's directory)."),
+        maxRetries: z
+          .number()
+          .int()
+          .min(0)
+          .max(3)
+          .optional()
+          .describe("Max local self-healing retry attempts if syntax check or verifyCmd fails (default: 2 when verifyCmd is set, else 1)."),
         effort: z
           .enum(["none", "low", "medium", "high", "xhigh", "default"])
           .optional()
@@ -78,33 +109,69 @@ export function createDelegateServer(client, version = "0.1.0") {
         maxTokens: z.number().int().positive().optional().describe("Max output tokens override."),
       },
     },
-    async ({ prompt, outputPath, contextFiles = [], extractCode = true, validateSyntax = true, effort, maxTokens }) => {
-      const res = await client.chat({
-        prompt,
-        system: extractCode
-          ? "Output only the complete file contents with no extra explanation."
-          : "Write clear, complete output ready to save directly to a file.",
-        files: contextFiles,
-        effort,
-        maxTokens,
-      });
-
-      const finalContent = extractCode ? extractCodeContent(res.content) : stripThinkBlocks(res.content);
+    async ({ prompt, outputPath, contextFiles = [], extractCode = true, validateSyntax = true, verifyCmd, verifyCwd, maxRetries, effort, maxTokens }) => {
       const absOut = path.resolve(outputPath);
       assertAllowedWritePath(absOut, client.config.allowedRoots);
       fs.mkdirSync(path.dirname(absOut), { recursive: true });
-      fs.writeFileSync(absOut, finalContent, "utf8");
+
+      const retryLimit = maxRetries !== undefined ? maxRetries : (verifyCmd ? 2 : 1);
+      let currentPrompt = prompt;
+      let totalIn = 0;
+      let totalOut = 0;
+      let totalMs = 0;
+      let healsUsed = 0;
+      let finalContent = "";
+      let lastRes = null;
+      let syntaxRes = { ok: true, note: "", error: "" };
+      let verifyRes = null;
+
+      for (let attempt = 0; attempt <= retryLimit; attempt++) {
+        const res = await client.chat({
+          prompt: currentPrompt,
+          system: extractCode
+            ? "Output only the complete file contents with no extra explanation."
+            : "Write clear, complete output ready to save directly to a file.",
+          files: attempt === 0 ? contextFiles : [],
+          effort,
+          maxTokens,
+          label: attempt === 0 ? "local_draft_file" : "local_self_heal",
+          selfHeal: attempt > 0,
+        });
+        lastRes = res;
+        totalIn += res.usage.promptTokens;
+        totalOut += res.usage.completionTokens;
+        totalMs += res.elapsedMs;
+
+        finalContent = extractCode ? extractCodeContent(res.content) : stripThinkBlocks(res.content);
+        fs.writeFileSync(absOut, finalContent, "utf8");
+
+        syntaxRes = validateSyntax ? validateWrittenFile(absOut, finalContent) : { ok: true, note: "", error: "" };
+        verifyRes = syntaxRes.ok && verifyCmd ? runVerifyCommand(verifyCmd, verifyCwd || path.dirname(absOut)) : null;
+
+        const failedError = !syntaxRes.ok
+          ? syntaxRes.error
+          : (verifyRes && !verifyRes.ok ? `Verification command \`${verifyCmd}\` failed:\n${verifyRes.output}` : "");
+
+        if (!failedError || attempt >= retryLimit) {
+          break;
+        }
+        healsUsed++;
+        currentPrompt = `The previous draft for ${outputPath} failed verification.\n\nError:\n${failedError}\n\nOriginal task:\n${prompt}\n\nPrevious file contents:\n\`\`\`\n${finalContent}\n\`\`\`\n\nOutput the COMPLETE fixed file contents only.`;
+      }
 
       const lines = finalContent.split(/\r?\n/).length;
       const bytes = Buffer.byteLength(finalContent, "utf8");
-      const warn = res.truncated ? " [WARNING: output hit max_tokens and may be truncated!]" : "";
-      const syntaxNote = validateSyntax ? validateWrittenFile(absOut, finalContent) : "";
+      const warn = lastRes?.truncated ? " [WARNING: output hit max_tokens and may be truncated!]" : "";
+      const healNote = healsUsed > 0 ? ` [self-healed: ${healsUsed} local retry(s)]` : "";
+      const verifyNote = verifyRes
+        ? (verifyRes.ok ? ` [verifyCmd: PASSED]` : ` [verifyCmd: FAILED — ${verifyRes.output.slice(0, 200)}]`)
+        : "";
 
       return {
         content: [
           {
             type: "text",
-            text: `Wrote ${absOut} (${lines} lines, ${bytes} bytes) in ${(res.elapsedMs / 1000).toFixed(1)}s using local LLM (${res.usage.promptTokens} in / ${res.usage.completionTokens} out tokens).${syntaxNote}${warn}`,
+            text: `Wrote ${absOut} (${lines} lines, ${bytes} bytes) in ${(totalMs / 1000).toFixed(1)}s using local LLM (${totalIn} in / ${totalOut} out tokens).${syntaxRes.note}${verifyNote}${healNote}${warn}`,
           },
         ],
       };
