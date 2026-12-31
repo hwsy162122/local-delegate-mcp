@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/hwsy162122/local-delegate-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/hwsy162122/local-delegate-mcp/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hwsy162122/local-delegate-mcp)](https://github.com/hwsy162122/local-delegate-mcp/releases)
+[![Glama MCP Server](https://glama.ai/mcp/servers/hwsy162122/local-delegate-mcp/badges/score.svg)](https://glama.ai/mcp/servers/hwsy162122/local-delegate-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 [English](./README.md) | [简体中文](./README.zh-CN.md)
@@ -161,6 +162,12 @@ npx -y github:hwsy162122/local-delegate-mcp stats
 npm install
 npm test
 ```
+
+## Try it on Glama
+
+You can view [local-delegate-mcp on Glama](https://glama.ai/mcp/servers/hwsy162122/local-delegate-mcp) to:
+- browse all 8 MCP tools and check its quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## License
 
